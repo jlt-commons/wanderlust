@@ -3,8 +3,8 @@
    for the declarative API."
   (:require [wanderlust.protocols :as p]
             [wanderlust.random :as rng]
-            [wanderlust.neighborhood.combinators :as comb])
-  (:import [clojure.lang IEditableCollection]))
+            [wanderlust.numeric-vector :as nv]
+            [wanderlust.neighborhood.combinators :as comb]))
 
 ;; ---------------------------------------------------------------------------
 ;; Public helpers
@@ -32,49 +32,6 @@
         vj (nth v j)]
     (assoc v i vj j vi)))
 
-(defn- editable-transient [v]
-  (if (instance? IEditableCollection v)
-    (transient v)
-    (transient (into [] v))))
-
-(defn- vec-reverse-range [v i j]
-  (let [t (editable-transient v)]
-    (loop [lo i hi j]
-      (if (< lo hi)
-        (let [a (nth t lo)
-              b (nth t hi)]
-          (assoc! t lo b)
-          (assoc! t hi a)
-          (recur (inc lo) (dec hi)))
-        (persistent! t)))))
-
-(defn- vec-reverse-circular [v i j]
-  (let [v (as-vector v)]
-    (if (<= i j)
-      (vec-reverse-range v i j)
-      (let [n (long (count v))
-            positions (vec (concat (range i n) (range 0 (inc j))))
-            m (count positions)
-            t (editable-transient v)]
-        (loop [k 0]
-          (if (< k m)
-            (let [pos (nth positions k)
-                  val (nth v (nth positions (- (dec m) k)))]
-              (assoc! t pos val)
-              (recur (inc k)))
-            (persistent! t)))))))
-
-(defn- vec-insert [v from to]
-  (let [v (as-vector v)]
-    (if (== from to)
-      v
-      (let [elem (nth v from)]
-        (if (< from to)
-          (into (subvec v 0 from)
-                (concat (subvec v (inc from) (inc to)) [elem] (subvec v (inc to))))
-          (into (conj (subvec v 0 to) elem)
-                (concat (subvec v to from) (subvec v (inc from)))))))))
-
 ;; ---------------------------------------------------------------------------
 ;; Built-in Move records
 ;; ---------------------------------------------------------------------------
@@ -87,19 +44,19 @@
 
 (defrecord TwoOpt [i j]
   p/IMove
-  (apply-move [_ sol] (vec-reverse-range sol i j))
+  (apply-move [_ sol] (nv/reverse-range sol i j))
   p/IMoveType
   (move-type [_] :two-opt))
 
 (defrecord TwoOptCircular [i j]
   p/IMove
-  (apply-move [_ sol] (vec-reverse-circular sol i j))
+  (apply-move [_ sol] (nv/reverse-circular sol i j))
   p/IMoveType
   (move-type [_] :two-opt-circular))
 
 (defrecord Insert [from to]
   p/IMove
-  (apply-move [_ sol] (vec-insert sol from to))
+  (apply-move [_ sol] (nv/insert sol from to))
   p/IMoveType
   (move-type [_] :insert))
 

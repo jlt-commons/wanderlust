@@ -35,3 +35,6 @@ jobs:
         run: jolt --version
       - name: Test
         run: jolt test
+      - name: Native-region check
+        run: |
+          jolt -e "(require '[wanderlust.numeric-vector :as nv] '[jolt.native :as jn]) (let [r (nv/reverse-range (vec (range 100)) 0 99)] (assert (= r (vec (reverse (range 100))))) (assert (some #{:jit} (vals (jn/linked-regions)))) (println :native-regions (count (jn/linked-regions))))"

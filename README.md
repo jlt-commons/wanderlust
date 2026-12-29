@@ -12,6 +12,8 @@ handles.
   validations, exact-friendly numeric helpers.
 - `src/wanderlust/protocols.clj`, `move.clj` — move, neighborhood, and value
   protocols.
+- `src/wanderlust/numeric_vector.clj` — native array kernels for dense numeric
+  vector range moves, with persistent-vector fallbacks for all other values.
 - `src/wanderlust/search/` — search lifecycle (`core.clj`), move cache (`cache.clj`),
   baselines, descent, tabu, VNS, piped and parallel strategies.
 - `src/wanderlust/subset/` — subset solutions, moves, size-bounded neighborhoods,
@@ -228,6 +230,17 @@ Core searches expose lifecycle (`start!`, `stop!`, `dispose!`), status,
 best/current solutions, per-run runtime/steps/no-improvement/min-delta metrics,
 listeners as callback maps, stop criterion records/functions, move caching,
 and all strategy families (`wanderlust.search.algo.*`, `wanderlust.subset.search`).
+
+## Performance
+
+The range moves on vector solutions (`TwoOpt`, `TwoOptCircular`, and `Insert`)
+use `jolt.native` regions over `long-array`/`double-array` storage when the
+vector is uniformly `Long` or `Double` values and the affected range is a
+sufficient share of the vector. Smaller ranges and other value types use the
+persistent-vector implementation, preserving element types and semantics.
+Native regions run as JIT-compiled code under `jolt run` and the REPL, and are
+compiled to C by `jolt build` (which needs a C compiler). Jolt 0.8.31 or newer
+is required; platforms without a native path fall back automatically.
 
 ## Test
 
