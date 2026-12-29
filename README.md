@@ -235,9 +235,10 @@ and all strategy families (`wanderlust.search.algo.*`, `wanderlust.subset.search
 
 The range moves on vector solutions (`TwoOpt`, `TwoOptCircular`, and `Insert`)
 use `jolt.native` regions over `long-array`/`double-array` storage when the
-vector is uniformly `Long` or `Double` values and the affected range is a
-sufficient share of the vector. Smaller ranges and other value types use the
-persistent-vector implementation, preserving element types and semantics.
+vector is uniformly `Double` values or `Long` values within the borrowed-array
+fixnum range (`-2^60` through `2^60-1`) and the affected range is a sufficient
+share of the vector. Smaller ranges and other values use the persistent-vector
+implementation, preserving element types and semantics.
 Native regions run as JIT-compiled code under `jolt run` and the REPL, and are
 compiled to C by `jolt build` (which needs a C compiler). Jolt 0.8.31 or newer
 is required; platforms without a native path fall back automatically.

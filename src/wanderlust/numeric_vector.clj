@@ -154,10 +154,16 @@
         (double? x) :double
         :else nil))))
 
+(defn- fixnum-long?
+  "True when x is a long that fits a borrowed native long-array
+   (Chez fixnum range, -2^60 through 2^60-1)."
+  [x]
+  (and (int? x) (<= -1152921504606846976 x 1152921504606846975)))
+
 (defn- numeric-kind [v]
   (let [kind (vector-kind v)]
     (when (cond
-            (= kind :long) (every? int? v)
+            (= kind :long) (every? fixnum-long? v)
             (= kind :double) (every? double? v)
             :else false)
       kind)))

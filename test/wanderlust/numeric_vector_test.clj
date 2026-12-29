@@ -79,6 +79,31 @@
     (is (= (expected-circular [:a :b :c :d :e] 4 1)
            (nv/reverse-circular [:a :b :c :d :e] 4 1)))))
 
+(def ^:private fixnum-min (- (bit-shift-left 1 60)))
+(def ^:private fixnum-max (dec (bit-shift-left 1 60)))
+
+(deftest long-fixnum-range-guard-test
+  (let [base (vec (range 100))
+        outside [Long/MAX_VALUE Long/MIN_VALUE (inc fixnum-max) (dec fixnum-min)]
+        boundary [fixnum-max fixnum-min]]
+    (testing "outside the borrowed-fixnum range fall back for every operation"
+      (doseq [x outside
+              pos [0 50 99]]
+        (let [v (assoc base pos x)]
+          (is (= (expected-reverse v 0 99) (nv/reverse-range v 0 99)))
+          (is (= (expected-reverse v 0 50) (nv/reverse-range v 0 50)))
+          (is (= (expected-circular v 60 10) (nv/reverse-circular v 60 10)))
+          (is (= (expected-insert v 0 99) (nv/insert v 0 99)))
+          (is (= (expected-insert v 99 0) (nv/insert v 99 0)))
+          (is (= (expected-insert v 0 50) (nv/insert v 0 50)))
+          (is (= x (nth (nv/reverse-range v 0 99) (- 99 pos)))))))
+    (testing "fixnum boundary values work on the native path"
+      (doseq [x boundary]
+        (let [v (assoc base 50 x)]
+          (is (= (expected-reverse v 0 99) (nv/reverse-range v 0 99)))
+          (is (= (expected-circular v 60 10) (nv/reverse-circular v 60 10)))
+          (is (= (expected-insert v 0 99) (nv/insert v 0 99))))))))
+
 (deftest native-insert-parity-test
   (doseq [v [(vec (range 128))
              (mapv double (range 128))]]
