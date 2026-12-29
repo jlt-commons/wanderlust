@@ -1,0 +1,24 @@
+{:paths ["src"]
+ :deps {}
+ :aliases {:test {:extra-paths ["test"]
+                  :main-opts ["-m" "wanderlust.test-runner"]}
+           :metrics {:extra-deps {io.github.jlt-commons/jolt-metrics
+                                  {:git/url "https://github.com/jlt-commons/jolt-metrics"
+                                   :git/tag "v0.9.0"
+                                   :git/sha "115a84112afa2ad55a24dce0708383856fbe1061"}}
+                     :main-opts ["-m" "metrics.cli"]}}
+ :tasks {:requires ([clojure.edn :as edn]
+                    [babashka.fs :as fs])
+         test {:doc "run the tests"
+               :task (jolt "-M:test")}
+         metrics {:doc "jolt-metrics report: jolt metrics [out] [options]"
+                  :task (apply shell "jolt" "-M:metrics" "." *command-line-args*)}
+         metrics:baseline
+         {:doc "regenerate the compact metrics-baseline.edn queue from the current tree"
+          :task (do
+                  (shell "mkdir" "-p" "target")
+                  (shell "jolt" "-M:metrics" "." "target/metrics-full.edn" "--format" "edn")
+                  (let [full (edn/read-string (slurp "target/metrics-full.edn"))]
+                    (spit "metrics-baseline.edn" (str (pr-str (select-keys full [:queue])) "\n"))
+                    (println "wrote metrics-baseline.edn"))
+                  (fs/delete-if-exists "target/metrics-full.edn"))}}}

@@ -1,0 +1,84 @@
+name: metrics
+
+# jolt-metrics report and quality-baseline gate. A pull request fails if it
+# adds or worsens queue findings, lints, near-duplicates, or cleanup candidates.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      jolt-version:
+        description: "jolt version to install (blank = v0.8.37; 'nightly' for main)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  JOLT_VERSION: ${{ inputs.jolt-version || 'v0.8.37' }}
+
+concurrency:
+  group: metrics-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # hotspots and unusual changes read the git history
+          fetch-depth: 0
+      - name: Install jolt runtime deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 zlib1g libtinfo6
+      - name: Install jolt
+        uses: jlt-commons/setup-jolt@v1.0.2
+        with:
+          version: ${{ env.JOLT_VERSION }}
+      - name: Cache jolt deps
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.jolt/gitlibs
+            ~/.jolt/mvnlibs
+            ~/.m2/repository
+          key: jolt-metrics-${{ hashFiles('deps.edn') }}
+      - name: Generate reports
+        run: |
+          mkdir -p metrics-report
+          jolt -M:metrics . metrics-report/report.md --baseline metrics-baseline.edn
+          jolt -M:metrics . metrics-report/report.json --format json --baseline metrics-baseline.edn
+          jolt -M:metrics . metrics-report/report.html --format html --baseline metrics-baseline.edn
+      - name: Check quality baseline
+        run: |
+          jq -e '(.since_baseline != null)
+            and ((.since_baseline.new | length) == 0)
+            and ((.since_baseline.worse | length) == 0)
+            and ((.since_baseline.not_analyzed | length) == 0)
+            and (.summary.files_not_analyzed == 0)
+            and (.summary.lints == 0)
+            and (.summary.duplicates == 0)
+            and ((.cleanup.unused_requires | length) == 0)
+            and ((.cleanup.unused_private | length) == 0)
+            and ((.cleanup.unreferenced_public | length) == 0)' metrics-report/report.json > /dev/null || {
+            echo "jolt-metrics found regressions against metrics-baseline.edn:" >&2
+            jq '{summary, since_baseline, lints, duplicates, cleanup}' metrics-report/report.json >&2
+            exit 1
+          }
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f metrics-report/report.md ]; then
+            awk '/^## Files$/{exit} {print}' metrics-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: metrics-report
+          path: metrics-report/
+          if-no-files-found: warn

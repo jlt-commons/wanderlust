@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      jolt-version:
+        description: "jolt version to install (blank = v0.8.37; 'nightly' for main)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  JOLT_VERSION: ${{ inputs.jolt-version || 'v0.8.37' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install jolt runtime deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 zlib1g libtinfo6
+      - name: Install jolt
+        uses: jlt-commons/setup-jolt@v1.0.2
+        with:
+          version: ${{ env.JOLT_VERSION }}
+      - name: Version
+        run: jolt --version
+      - name: Test
+        run: jolt test

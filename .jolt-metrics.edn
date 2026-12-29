@@ -1,0 +1,7 @@
+;; jolt-metrics configuration for `jolt metrics` and CI.
+;; Public library functions are called from outside this tree, so every
+;; wanderlust namespace is part of the public API for cleanup checks.
+{:api-namespaces ["wanderlust.*"]
+ :test-paths ["test"]
+ :exclude [".git/**" ".github/**" ".opencode/**" ".clj-kondo/**"
+           ".lsp/**" ".cpcache/**" "target/**" "metrics-report/**"]}
