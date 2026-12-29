@@ -5,27 +5,6 @@ local search metaheuristics and subset selection, plus a declarative API built
 around problem maps, neighborhoods, stop criteria, callbacks, and async
 handles.
 
-## Project layout
-
-- `src/wanderlust/evaluation.clj`, `validation.clj`, `constraint.clj`,
-  `objective.clj`, `problem.clj`, `numeric.clj` — problem model, evaluations,
-  validations, exact-friendly numeric helpers.
-- `src/wanderlust/protocols.clj`, `move.clj` — move, neighborhood, and value
-  protocols.
-- `src/wanderlust/numeric_vector.clj` — native array kernels for dense numeric
-  vector range moves, with persistent-vector fallbacks for all other values.
-- `src/wanderlust/search/` — search lifecycle (`core.clj`), move cache (`cache.clj`),
-  baselines, descent, tabu, VNS, piped and parallel strategies.
-- `src/wanderlust/subset/` — subset solutions, moves, size-bounded neighborhoods,
-  subset problems, LR subset search, exhaustive subset iterator, and ID-based
-  subset tabu memory.
-- `src/wanderlust/util.clj` — limited queue, roulette selector, set utilities, and
-  subset/solution iterators.
-- `src/wanderlust/api.clj`, `api/`, `neighborhood.clj`, `random.clj` — declarative
-  API facade, temperature calibration, tabu memory adapters, thread-safe random
-  utilities.
-- `test/wanderlust/` — domain tests and API tests.
-
 ## Quick start
 
 ```clojure
