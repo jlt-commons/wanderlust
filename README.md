@@ -258,3 +258,9 @@ The report configuration lives in `.jolt-metrics.edn`; public functions in the
 ## License
 
 Apache License 2.0. See `LICENSE`.
+
+https://github.com/Engelberg/mister-rogers
+
+## Attribution
+
+Clojure API inspired by [mister-rogers](https://github.com/Engelberg/mister-rogers)
